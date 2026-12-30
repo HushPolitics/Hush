@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { C, positionNotice } from "@/lib/theme";
+import { C, positionNotice, positionPresentation } from "@/lib/theme";
 import { usePrefs } from "@/lib/prefs";
 import { hasRaceInfo, parseRaceTitle, splitHeadToHead, stripPartySuffix } from "@/lib/guide";
 import { confirmedNoPositionDate, formatCheckedDate } from "@/lib/position-gaps";
@@ -257,10 +257,16 @@ export function CandidatePositionCard({
 
       {position ? (
         <>
-          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: C.body, fontStyle: position.sourceType === "Summary" ? "normal" : "italic" }}>
-            {position.sourceType === "Summary" ? position.excerpt : <>&ldquo;{position.excerpt}&rdquo;</>}
-          </p>
-          <PositionNotice notice={positionNotice(position.sourceType, position.sourceTitle)} />
+          {(() => {
+            const view = positionPresentation(position);
+            return (
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.5, color: C.body, fontStyle: view.quoted ? "italic" : "normal" }}>
+                {view.lead ? <strong style={{ fontWeight: 600 }}>{view.lead} </strong> : null}
+                {view.quoted ? <>&ldquo;{position.excerpt}&rdquo;</> : position.excerpt}
+              </p>
+            );
+          })()}
+          <PositionNotice notice={positionNotice(position.sourceType, position.sourceTitle, position.evidenceKind)} />
           <div
             style={{
               display: "flex",
