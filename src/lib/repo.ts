@@ -39,6 +39,7 @@ import type {
   Race,
   RaceCandidate,
   GuideSourceType,
+  EvidenceKind,
   IssuePosition,
   StanceCell,
   StanceCheckPosition,
@@ -51,6 +52,7 @@ import type {
   FundingContributor,
   Level,
   Party,
+  VoteDirection,
 } from "./types";
 import { createPublicClient } from "./supabase/server";
 
@@ -763,6 +765,9 @@ const GUIDE_SOURCE_TYPES: readonly GuideSourceType[] = [
   "Summary",
 ];
 
+const EVIDENCE_KINDS: readonly EvidenceKind[] = ["own_words", "sponsored_bill", "floor_vote", "summary"];
+const VOTE_DIRECTIONS: readonly VoteDirection[] = ["yea", "nay", "absent", "excused", "not_voting"];
+
 interface CandidatePositionRow {
   politician_id: string;
   issue: string;
@@ -772,6 +777,9 @@ interface CandidatePositionRow {
   source_kind: string | null;
   published_on: string | null;
   retrieved_at: string | null;
+  evidence_kind: string | null;
+  bill_id: string | null;
+  vote_direction: string | null;
 }
 
 /**
@@ -800,7 +808,7 @@ export async function guidePositions(
   const data = await fetchAllRows((from, to) => {
     let q = supabase
       .from("candidate_positions")
-      .select("politician_id, issue, excerpt, source_url, source_title, source_kind, published_on, retrieved_at")
+      .select("politician_id, issue, excerpt, source_url, source_title, source_kind, published_on, retrieved_at, evidence_kind, bill_id, vote_direction")
       .eq("verified", true);
     if (scopedIds) q = q.in("politician_id", scopedIds);
     return q.order("retrieved_at", { ascending: false }).order("id").range(from, to);
@@ -822,12 +830,17 @@ export async function guidePositions(
     if (byIssue[row.issue]) continue; // rows are newest-first
     const kind = GUIDE_SOURCE_TYPES.find((t) => t === row.source_kind);
     if (!kind) continue; // never mislabel a source we can't classify
+    const evidenceKind = EVIDENCE_KINDS.find((k) => k === row.evidence_kind);
+    const voteDirection = VOTE_DIRECTIONS.find((d) => d === row.vote_direction);
     byIssue[row.issue] = {
       excerpt: row.excerpt,
       sourceTitle: row.source_title ?? row.source_url,
       sourceType: kind,
       sourceUrl: row.source_url,
       ...(row.published_on ? { date: row.published_on } : {}),
+      ...(evidenceKind ? { evidenceKind } : {}),
+      ...(row.bill_id ? { billId: row.bill_id } : {}),
+      ...(voteDirection ? { voteDirection } : {}),
     };
   }
   return out;

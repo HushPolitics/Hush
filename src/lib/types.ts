@@ -266,7 +266,20 @@ export interface IssuePosition {
   sourceUrl: string;
   /** Publication or last-updated date, if the source carries one. */
   date?: string;
+  /**
+   * What kind of evidence this is. Absent means "not yet classified": the UI
+   * then behaves exactly as it did before this field existed.
+   */
+  evidenceKind?: EvidenceKind;
+  /** Bill number as the legislature shows it (SB25-003, S.2416), when known. */
+  billId?: string;
+  /** How the member voted, for `floor_vote` rows only. */
+  voteDirection?: VoteDirection;
 }
+
+/** own_words = a statement by the candidate; the bill kinds are records, not quotes. */
+export type EvidenceKind = "own_words" | "sponsored_bill" | "floor_vote" | "summary";
+export type VoteDirection = "yea" | "nay" | "absent" | "excused" | "not_voting";
 
 /**
  * A candidate's recorded stance toward one Stance Check statement — their

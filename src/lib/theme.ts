@@ -3,7 +3,7 @@
  * Ported verbatim from the Claude Design canvas so the build stays pixel-faithful.
  */
 
-import type { GuideSourceType } from "./types";
+import type { EvidenceKind, GuideSourceType, VoteDirection } from "./types";
 
 export const C = {
   // Brand-kit token swap (brand-tokens-v2, HUSH. Brand Guidelines Draft 1)
@@ -239,7 +239,14 @@ export const GUIDE_SOURCE_KIND: Record<GuideSourceType, string> = {
  * campaign website. HUSH. looks at the campaign site first; anything else is
  * a fallback to another primary source and says so, in plain words.
  */
-export function positionNotice(sourceType: GuideSourceType, sourceTitle?: string): string | null {
+export function positionNotice(
+  sourceType: GuideSourceType,
+  sourceTitle?: string,
+  evidenceKind?: EvidenceKind,
+): string | null {
+  if (evidenceKind === "sponsored_bill" || evidenceKind === "floor_vote") {
+    return "A legislative record, not a statement by this candidate. Read the bill page for the full text.";
+  }
   if (sourceType === "Campaign site") return null;
   if (sourceType === "Candidate questionnaire") {
     return `* Pulled directly from the ${sourceTitle || "candidate questionnaire"}. Not taken from this candidate's own campaign website.`;
@@ -251,4 +258,35 @@ export function positionNotice(sourceType: GuideSourceType, sourceTitle?: string
     return `Reported by ${sourceTitle || "a news outlet"}, not taken from this candidate's own campaign website. Read the original story for the full context.`;
   }
   return `Not taken from this candidate's own campaign website. Source: ${sourceType}.`;
+}
+
+const VOTE_WORD: Record<VoteDirection, string> = {
+  yea: "Voted yes on",
+  nay: "Voted no on",
+  absent: "Was absent for",
+  excused: "Was excused from",
+  not_voting: "Did not vote on",
+};
+
+/**
+ * How to present a stored position. Bills a member sponsored and floor votes
+ * are records, not words, so they never get quotation marks and carry a lead
+ * that says what they are. Anything unclassified (no evidenceKind) renders
+ * exactly as it did before: quoted unless it is a HUSH. Summary.
+ */
+export function positionPresentation(pos: {
+  sourceType: GuideSourceType;
+  excerpt: string;
+  evidenceKind?: EvidenceKind;
+  billId?: string;
+  voteDirection?: VoteDirection;
+}): { quoted: boolean; lead: string | null } {
+  if (pos.evidenceKind === "floor_vote") {
+    const word = pos.voteDirection ? VOTE_WORD[pos.voteDirection] : "Floor vote on";
+    return { quoted: false, lead: `${word}${pos.billId ? ` ${pos.billId}` : ""}:` };
+  }
+  if (pos.evidenceKind === "sponsored_bill") {
+    return { quoted: false, lead: `Sponsored or co-sponsored${pos.billId ? ` ${pos.billId}` : ""}:` };
+  }
+  return { quoted: pos.sourceType !== "Summary" && pos.evidenceKind !== "summary", lead: null };
 }
