@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import { C, GUIDE_SOURCE_KIND, PARTY_LABEL, STATUS_STYLE, cond, positionNotice, progressColor, trustBand } from "@/lib/theme";
+import { C, GUIDE_SOURCE_KIND, PARTY_LABEL, STATUS_STYLE, cond, positionNotice, positionPresentation, progressColor, trustBand } from "@/lib/theme";
 import { usePrefs } from "@/lib/prefs";
 import { promiseSplit } from "@/lib/scoring";
 import { useRegisterSectionNav } from "@/lib/sectionNav";
@@ -545,9 +545,15 @@ export default function PoliticianView({
                     </span>
                     {pos ? (
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                        <p style={{ margin: 0, fontSize: 13, color: C.body, lineHeight: 1.5, fontStyle: pos.sourceType === "Summary" ? "normal" : "italic" }}>
-                          {pos.sourceType === "Summary" ? pos.excerpt : <>&ldquo;{pos.excerpt}&rdquo;</>}
-                        </p>
+                        {(() => {
+                          const view = positionPresentation(pos);
+                          return (
+                            <p style={{ margin: 0, fontSize: 13, color: C.body, lineHeight: 1.5, fontStyle: view.quoted ? "italic" : "normal" }}>
+                              {view.lead ? <strong style={{ fontWeight: 600 }}>{view.lead} </strong> : null}
+                              {view.quoted ? <>&ldquo;{pos.excerpt}&rdquo;</> : pos.excerpt}
+                            </p>
+                          );
+                        })()}
                         <SourceAttribution
                           kind={GUIDE_SOURCE_KIND[pos.sourceType]}
                           org={pos.sourceTitle}
@@ -555,7 +561,7 @@ export default function PoliticianView({
                           href={pos.sourceUrl}
                           actionLabel="View original →"
                         />
-                        <PositionNotice notice={positionNotice(pos.sourceType, pos.sourceTitle)} />
+                        <PositionNotice notice={positionNotice(pos.sourceType, pos.sourceTitle, pos.evidenceKind)} />
                         <button
                           type="button"
                           onClick={() => openFeedback({ kind: "wrong_info", context: `${p.name} · ${issue}` })}

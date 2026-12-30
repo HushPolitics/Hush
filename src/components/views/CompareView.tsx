@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { C, PARTY, TAG_STYLE, cond } from "@/lib/theme";
+import { C, PARTY, TAG_STYLE, cond, positionPresentation } from "@/lib/theme";
 import { usePrefs } from "@/lib/prefs";
 import { initials } from "@/lib/scoring";
 import { eligibleCandidates, stanceCoverage } from "@/lib/compare";
@@ -336,11 +336,16 @@ function Row({
             }}
           >
             {position ? (
-              <ExpandableQuote
-                text={position.excerpt}
-                plain={position.sourceType === "Summary"}
-                style={{ fontSize: 12, color: C.body, lineHeight: 1.45 }}
-              />
+              (() => {
+                const view = positionPresentation(position);
+                return (
+                  <ExpandableQuote
+                    text={view.lead ? `${view.lead} ${position.excerpt}` : position.excerpt}
+                    plain={!view.quoted}
+                    style={{ fontSize: 12, color: C.body, lineHeight: 1.45 }}
+                  />
+                );
+              })()
             ) : (
               <span style={{ fontSize: 12, color: C.body, lineHeight: 1.45 }}>{blurb}</span>
             )}
